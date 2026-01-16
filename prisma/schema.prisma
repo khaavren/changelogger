@@ -1,0 +1,65 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Project {
+  id        String   @id @default(cuid())
+  name      String
+  baseUrl   String?
+  createdAt DateTime @default(now())
+
+  pages     Page[]
+}
+
+model Page {
+  id            String       @id @default(cuid())
+  projectId     String
+  name          String
+  url           String
+  requestedBy   String?
+  changedBy     String?
+  isPaused      Boolean      @default(false)
+  lastCheckedAt DateTime?
+  lastChangedAt DateTime?
+  createdAt     DateTime     @default(now())
+
+  project       Project      @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  snapshots     Snapshot[]
+  entries       ChangeEntry[]
+}
+
+model Snapshot {
+  id            String       @id @default(cuid())
+  pageId        String
+  createdAt     DateTime     @default(now())
+  httpStatus    Int
+  rawHash       String?
+  textHash      String?
+  rawHtml       String?
+  extractedText String?
+  fetchError    String?
+
+  page          Page         @relation(fields: [pageId], references: [id], onDelete: Cascade)
+  beforeEntries ChangeEntry[] @relation("BeforeSnapshot")
+  afterEntries  ChangeEntry[] @relation("AfterSnapshot")
+}
+
+model ChangeEntry {
+  id                   String   @id @default(cuid())
+  pageId               String
+  createdAt            DateTime @default(now())
+  title                String?
+  body                 String   @default("")
+  kind                 String   @default("manual")
+  beforeSnapshotId     String?
+  afterSnapshotId      String?
+
+  page                 Page     @relation(fields: [pageId], references: [id], onDelete: Cascade)
+  beforeSnapshot       Snapshot? @relation("BeforeSnapshot", fields: [beforeSnapshotId], references: [id])
+  afterSnapshot        Snapshot? @relation("AfterSnapshot", fields: [afterSnapshotId], references: [id])
+}
